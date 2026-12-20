@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e6cc">
+<title>網路安全小偵探：防詐闖關大挑戰</title>
+<style>
+:root{
+  --wood1:#c08a52; --wood2:#9a6534; --wood3:#6f4520; --woodHi:#e0b27a;
+  --cream:#fbf3df; --ink:#4a3422; --inkSoft:#6b4e34;
+  --pg:#e3f1d8; --pg2:#d2e8c4; --leaf:rgba(92,140,78,.28); --accent:#2f7a2a; --accentDark:#245f20;
+  --frame1:#c08a52; --frame2:#9c6736; --frame3:#70461f;
+  --ok:#2e7d22; --bad:#c0392b; --gold:#b8860b; --amber:#c47a12;
+  --ui:clamp(17px,4.8vw,19.5px);
+}
+body.shield{
+  --pg:#dcecf8; --pg2:#c9e0f3; --leaf:rgba(70,115,165,.26); --accent:#1f5f99; --accentDark:#174a78;
+  --frame1:#9cc2e2; --frame2:#6f9cc6; --frame3:#4a76a0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; min-height:100dvh;
+  font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei","Heiti TC",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 0%, #fbf1dc 0%, #f1dfbf 55%, #e6cfa8 100%);
+  display:flex; flex-direction:column; align-items:center;
+  overflow-x:hidden;
+  transition:background .4s;
+}
+button{font:inherit;color:inherit}
+.hidden{display:none !important}
+
+/* ---------- top bar ---------- */
+.topbar{
+  width:100%; max-width:520px; height:44px; padding:0 14px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:13px; color:#8a6a48;
+}
+.topbar .title{font-weight:700; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.topbar .links{display:flex; gap:10px; flex:none}
+.topbar a{color:#9a7a56; text-decoration:underline; text-underline-offset:2px; cursor:pointer; font-size:12px; padding:6px 2px}
+
+/* ---------- stage ---------- */
+.stage{
+  width:100%; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding:0 12px calc(14px + env(safe-area-inset-bottom));
+}
+.scene{
+  --cw:min(88vw, 380px, calc((100dvh - 190px) * 0.66));
+  width:var(--cw); height:calc(var(--cw) * 1.5);
+  perspective:1400px; position:relative; flex:none;
+}
+/* short screens: leave room for the video button + 再抽一張 below the card */
+@media (max-height: 720px){
+  body.videoShown .scene{--cw:min(86vw, 380px, calc((100dvh - 262px) * 0.66))}
+  body.videoShown .controls{margin-top:10px; gap:9px}
+}
+.float{width:100%;height:100%; transform-style:preserve-3d; -webkit-transform-style:preserve-3d;}
+.float.on{animation:floaty 3.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.flipper{
+  width:100%;height:100%; position:relative; transform-style:preserve-3d; -webkit-transform-style:preserve-3d;
+  transition:transform .75s cubic-bezier(.2,.8,.25,1);
+  cursor:pointer;
+}
+.flipper.noanim{transition:none}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:26px;
+}
+.face.front{transform:rotateY(0deg) translateZ(1px); -webkit-transform:rotateY(0deg) translateZ(1px)}
+.face.back{transform:rotateY(180deg) translateZ(1px); -webkit-transform:rotateY(180deg) translateZ(1px)}
+.face.faceHidden{visibility:hidden; pointer-events:none}
+
+/* wooden frame + parchment */
+.card{
+  display:block; width:100%;height:100%; border-radius:26px; position:relative; overflow:hidden;
+  padding:calc(var(--cw) * .045);
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 3px, rgba(0,0,0,.05) 3px 7px, transparent 7px 15px),
+    linear-gradient(135deg, var(--frame1), var(--frame2) 45%, var(--frame3));
+  box-shadow:0 14px 28px rgba(70,40,15,.28), inset 0 0 0 2px rgba(255,255,255,.25), inset 0 -3px 6px rgba(0,0,0,.25);
+}
+.card::before{ /* outer rim */
+  content:""; position:absolute; inset:4px; border-radius:22px; pointer-events:none;
+  border:2px solid rgba(255,240,215,.35);
+}
+.paper{
+  display:block; position:relative; width:100%; height:100%; border-radius:16px; overflow:hidden;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.45), transparent 60%),
+    linear-gradient(160deg, var(--pg), var(--pg2));
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.35), inset 0 0 18px rgba(80,60,30,.18), 0 0 0 3px rgba(60,35,12,.35);
+  display:flex; flex-direction:column;
+}
+.leaves{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; color:var(--leaf)}
+.fit{
+  position:absolute; inset:0; z-index:1;
+  padding:calc(var(--cw) * .075) calc(var(--cw) * .07);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; font-size:var(--ui);
+}
+
+/* card back */
+.backIcon{width:calc(var(--cw) * .34); height:calc(var(--cw) * .34); margin-bottom:.4em}
+.backName{font-size:2.3em; font-weight:900; color:var(--accent); letter-spacing:.12em; margin:.1em 0 .5em; text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.backSub{font-size:1.15em; font-weight:700; color:#6a4a2c; line-height:1.5}
+.tapBadge{
+  margin-top:1.3em; padding:.55em 1.2em; border-radius:999px;
+  background:linear-gradient(#fff8e6,#f3dfb6); color:#6b3f17;
+  border:3px solid #8a5526; font-weight:900; font-size:1.2em; letter-spacing:.08em;
+  box-shadow:0 4px 0 #6b3f17, 0 8px 14px rgba(60,30,10,.25);
+  animation:pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+/* question */
+.qHead{display:flex; flex-direction:column; align-items:center; gap:.25em; margin-bottom:.5em}
+.qIcon{width:2.6em;height:2.6em}
+.typeBadge{
+  display:inline-block; padding:.15em .9em; border-radius:999px; font-weight:900; font-size:1.05em;
+  color:#fff; background:var(--accent); letter-spacing:.1em; box-shadow:0 2px 0 var(--accentDark);
+}
+.qid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; font-size:1.15em; color:var(--ink)}
+.qText{font-size:1.28em; font-weight:900; line-height:1.45; text-align:left; width:100%; margin:.2em 0 .7em; word-break:break-word}
+.opts{list-style:none; margin:0; padding:0; width:100%; display:flex; flex-direction:column; gap:.45em}
+.opts li{
+  display:flex; align-items:flex-start; gap:.55em; text-align:left;
+  font-size:1.08em; line-height:1.4; font-weight:600; word-break:break-word;
+  background:rgba(255,255,255,.38); border-radius:10px; padding:.35em .55em;
+}
+.opts .L{
+  flex:none; width:1.6em; height:1.6em; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  background:#fff7e4; border:2px solid #8a5526; color:#6b3f17; font-weight:900; font-size:.9em; margin-top:.05em;
+}
+
+/* result */
+.banner{font-size:1.75em; text-wrap:balance; font-weight:900; letter-spacing:.04em; margin:.15em 0 .25em; line-height:1.25}
+.banner.ok{color:var(--ok); text-shadow:0 1px 0 #fff, 0 0 14px rgba(255,215,90,.55)}
+.banner.bad{color:var(--bad)}
+.banner.soft{color:var(--amber)}
+.rMeta{font-size:.95em; font-weight:700; color:var(--inkSoft); margin-bottom:.7em}
+.rMeta .qid{font-size:1em}
+.koujue{font-size:1.3em; font-weight:900; color:#7a4a1c; line-height:1.45; margin:.2em 0 .7em; word-break:break-word}
+.detail{font-size:1.02em; line-height:1.6; text-wrap:pretty; color:#3f4a36; width:100%; word-break:break-word}
+body.shield .detail{color:#33465a}
+.ansLabel{font-size:1.2em; font-weight:900; color:#1f5f99; margin-top:.2em}
+.ansText{font-size:1.2em; font-weight:900; color:#1f5f99; line-height:1.45; margin-bottom:.8em; word-break:break-word}
+.expl{font-size:1.02em; line-height:1.6; text-wrap:pretty; color:#3d4a38; width:100%; word-break:break-word}
+.yourPick{font-size:.9em; color:var(--inkSoft); margin-top:.6em}
+
+/* ---------- controls under card ---------- */
+.controls{width:min(92vw, 420px); margin-top:16px; min-height:76px; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; gap:12px}
+.answers{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%}
+.btn{
+  position:relative; border:3px solid #7a4a22; border-radius:18px; cursor:pointer;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(180,140,80,.10) 0 2px, transparent 3px),
+    radial-gradient(circle at 75% 70%, rgba(180,140,80,.10) 0 2px, transparent 3px),
+    linear-gradient(#fffaf0,#f6ecd6);
+  box-shadow:0 5px 0 #6b3f17, 0 9px 14px rgba(60,30,10,.22), inset 0 0 0 3px rgba(255,255,255,.6);
+  font-weight:900; color:#5a3517;
+  transition:transform .08s, box-shadow .08s;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+}
+.btn:active,.btn.pressed{transform:translateY(4px); box-shadow:0 1px 0 #6b3f17, 0 3px 6px rgba(60,30,10,.2), inset 0 0 0 3px rgba(255,255,255,.6)}
+.btn:focus-visible{outline:3px solid #2f7a2a; outline-offset:3px}
+.ansBtn{aspect-ratio:1/1; max-height:84px; font-size:clamp(30px,9vw,40px); line-height:1}
+.actionRow{display:flex; gap:10px; width:100%; justify-content:center}
+.again,.drawHome{
+  flex:1; padding:.75em .6em; font-size:1.18em; letter-spacing:.06em; border-radius:999px; white-space:nowrap;
+}
+.again{
+  background:linear-gradient(#f6c453,#e39b22); color:#4d2c08; border-color:#8a5526;
+}
+.drawHome{
+  background:linear-gradient(#fffaf0,#f3e3c2); color:#5a3517; border-color:#7a4a22;
+}
+.hint{margin-top:10px; font-size:13px; color:#8a6a48; text-align:center}
+
+/* ---------- picker ---------- */
+.picker{width:min(92vw,440px); display:flex; flex-direction:column; align-items:center; padding-top:6px}
+.picker h1{margin:.2em 0 0; font-size:clamp(26px,7.5vw,34px); color:#5a3517; letter-spacing:.08em; text-align:center}
+.picker h2{margin:.15em 0 1em; font-size:clamp(19px,5.5vw,24px); color:#7a4a1c; letter-spacing:.08em; text-align:center}
+.pickRow{display:flex; gap:14px; width:100%; justify-content:center}
+.mini{
+  flex:1; max-width:190px; border:none; background:none; padding:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.mini .sceneMini{display:block; width:100%; aspect-ratio:2/3; position:relative}
+.mini .card{border-radius:18px; padding:7px}
+.mini .paper{border-radius:11px}
+.mini .backIcon{width:42%; height:42%}
+.mini .backName{font-size:clamp(20px,6vw,26px)}
+.mini .backSub{font-size:clamp(11px,3.2vw,13px)}
+.miniLabel{
+  width:100%; padding:.6em .4em; border-radius:14px; font-weight:900; font-size:clamp(15px,4.4vw,18px);
+  border:3px solid #7a4a22; color:#5a3517; background:linear-gradient(#fffaf0,#f3e3c2);
+  box-shadow:0 4px 0 #6b3f17;
+}
+.mini:active .miniLabel{transform:translateY(3px); box-shadow:0 1px 0 #6b3f17}
+.pickNote{margin-top:22px; font-size:13px; color:#8a6a48; text-align:center; line-height:1.6}
+@media (prefers-reduced-motion:reduce){
+  .flipper{transition-duration:.01s}
+  .float.on,.tapBadge{animation:none}
+}
+
+.fit > *{flex-shrink:0}
+/* wrong-answer video link */
+.videoLink{
+  display:flex; align-items:center; gap:.7em; width:100%; margin:0;
+  padding:.5em .65em; border-radius:14px; text-decoration:none; text-align:left;
+  border:2.5px solid #8a5526; color:#5a3517;
+  background:linear-gradient(#fffaf0,#f4e4c4);
+  box-shadow:0 3px 0 #6b3f17, inset 0 0 0 2px rgba(255,255,255,.55);
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+.videoLink:active{transform:translateY(2px); box-shadow:0 1px 0 #6b3f17, inset 0 0 0 2px rgba(255,255,255,.55)}
+.videoLink:focus-visible{outline:3px solid #2f7a2a; outline-offset:2px}
+.videoLink .play{
+  flex:none; width:40px; height:40px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #f05a4a, #c4302b 70%);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:inset 0 -2px 3px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.2);
+}
+.videoLink .play svg{width:55%; height:55%; margin-left:8%}
+.videoLink .vText{flex:1; min-width:0; display:block}
+.videoLink .vCta{display:flex; align-items:center; flex-wrap:wrap; gap:.4em; font-weight:900; font-size:16px; line-height:1.3}
+.videoLink .lang{font-size:12px; font-weight:800; padding:.05em .55em; border-radius:999px; background:#6b3f17; color:#fff6e0; letter-spacing:.05em}
+.videoLink .vTitle{
+  font-size:13.5px; line-height:1.35; font-weight:600; color:#6b4e34; margin-top:.12em; word-break:break-word;
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="ico-bomb" viewBox="0 0 64 64">
+    <rect x="6" y="4" width="52" height="56" rx="5" fill="#eef6fb" stroke="#7d8a94" stroke-width="2.5"/>
+    <path d="M6 9a5 5 0 0 1 5-5h42a5 5 0 0 1 5 5v6H6z" fill="#8fd18a" stroke="#7d8a94" stroke-width="2.5"/>
+    <circle cx="12" cy="9.5" r="1.8" fill="#e2554a"/><circle cx="18" cy="9.5" r="1.8" fill="#f0c040"/><circle cx="24" cy="9.5" r="1.8" fill="#5aa9e6"/>
+    <circle cx="31" cy="38" r="15" fill="#4b5560" stroke="#2d343b" stroke-width="2"/>
+    <ellipse cx="26" cy="33" rx="4" ry="2.6" fill="#8b97a3" transform="rotate(-35 26 33)"/>
+    <path d="M40 25c2-4 5-5 6-8" fill="none" stroke="#3a2a1a" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M47 12l1.6 3.4 3.4 1.6-3.4 1.6L47 22l-1.6-3.4L42 17l3.4-1.6z" fill="#f28c28"/>
+  </symbol>
+  <symbol id="ico-shield" viewBox="0 0 64 64">
+    <rect x="5" y="9" width="42" height="30" rx="3" fill="#eaf3fb" stroke="#5d7f9f" stroke-width="2.5"/>
+    <rect x="9" y="13" width="34" height="22" rx="1.5" fill="#b9d8f0"/>
+    <path d="M22 39h8v6h-8z" fill="#8aa9c6" stroke="#5d7f9f" stroke-width="2"/>
+    <path d="M15 47h22" stroke="#5d7f9f" stroke-width="3" stroke-linecap="round"/>
+    <path d="M45 24l14 5v9c0 9-6 15-14 18-8-3-14-9-14-18v-9z" fill="#7fb3e0" stroke="#2f5f8f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M45 29l9 3.2v6c0 6-3.8 10.2-9 12.4z" fill="#a9cdf0"/>
+  </symbol>
+  <symbol id="leaves" viewBox="0 0 200 300">
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M4 40C20 30 34 22 52 14"/><path d="M150 12c16 6 30 14 46 26"/><path d="M4 262c16 8 30 16 46 26"/><path d="M150 288c16-8 30-16 46-28"/>
+    </g>
+    <g fill="currentColor">
+      <ellipse cx="20" cy="30" rx="8" ry="3.5" transform="rotate(-30 20 30)"/><ellipse cx="36" cy="22" rx="8" ry="3.5" transform="rotate(-60 36 22)"/>
+      <ellipse cx="30" cy="34" rx="7" ry="3" transform="rotate(20 30 34)"/>
+      <ellipse cx="168" cy="20" rx="8" ry="3.5" transform="rotate(25 168 20)"/><ellipse cx="182" cy="30" rx="8" ry="3.5" transform="rotate(55 182 30)"/>
+      <ellipse cx="160" cy="24" rx="7" ry="3" transform="rotate(-20 160 24)"/>
+      <ellipse cx="20" cy="272" rx="8" ry="3.5" transform="rotate(30 20 272)"/><ellipse cx="36" cy="280" rx="8" ry="3.5" transform="rotate(60 36 280)"/>
+      <ellipse cx="30" cy="266" rx="7" ry="3" transform="rotate(-20 30 266)"/>
+      <ellipse cx="170" cy="280" rx="8" ry="3.5" transform="rotate(-25 170 280)"/><ellipse cx="184" cy="270" rx="8" ry="3.5" transform="rotate(-55 184 270)"/>
+      <ellipse cx="160" cy="276" rx="7" ry="3" transform="rotate(20 160 276)"/>
+    </g>
+  </symbol>
+  <symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.87l12.5-7.5a1 1 0 0 0 0-1.74L8.5 3.63A1 1 0 0 0 7 4.5z" fill="#fff"/></symbol>
+</defs></svg>
+
+<header class="topbar">
+  <span class="title">網路安全小偵探：防詐闖關大挑戰</span>
+  <span class="links hidden" id="testLinks">
+    <a id="lnkSwitch" role="button" tabindex="0">切換卡種</a>
+    <a id="lnkReset" role="button" tabindex="0">重置抽題</a>
+  </span>
+</header>
+
+<main class="stage">
+  <!-- mode picker -->
+  <section class="picker hidden" id="picker" aria-label="選擇卡種">
+    <h1>網路安全小偵探</h1>
+    <h2>防詐闖關大挑戰</h2>
+    <div class="pickRow">
+      <button class="mini" data-pick="attack" aria-label="抽一張攻擊卡">
+        <span class="sceneMini"><span class="card"><span class="paper" style="--pg:#e3f1d8;--pg2:#d2e8c4">
+          <svg class="leaves" style="color:rgba(92,140,78,.28)"><use href="#leaves"/></svg>
+          <span class="fit"><svg class="backIcon"><use href="#ico-bomb"/></svg><span class="backName" style="color:#2f7a2a">攻擊卡</span><span class="backSub">網路安全小偵探<br>防詐闖關大挑戰</span></span>
+        </span></span></span>
+        <span class="miniLabel">抽一張攻擊卡</span>
+      </button>
+      <button class="mini" data-pick="shield" aria-label="抽一張護盾卡">
+        <span class="sceneMini"><span class="card" style="--frame1:#9cc2e2;--frame2:#6f9cc6;--frame3:#4a76a0"><span class="paper" style="--pg:#dcecf8;--pg2:#c9e0f3">
+          <svg class="leaves" style="color:rgba(70,115,165,.26)"><use href="#leaves"/></svg>
+          <span class="fit"><svg class="backIcon"><use href="#ico-shield"/></svg><span class="backName" style="color:#1f5f99">護盾卡</span><span class="backSub">網路安全小偵探<br>防詐闖關大挑戰</span></span>
+        </span></span></span>
+        <span class="miniLabel">抽一張護盾卡</span>
+      </button>
+    </div>
+    <p class="pickNote">請選擇要抽取攻擊卡或護盾卡開始答題</p>
+  </section>
+
+  <!-- game -->
+  <section class="scene hidden" id="scene" aria-live="polite">
+    <div class="float" id="float">
+      <div class="flipper" id="flipper" role="button" tabindex="0" aria-label="點擊翻牌答題">
+        <div class="face front" id="faceFront"></div>
+        <div class="face back" id="faceBack"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls hidden" id="controls">
+    <div class="answers hidden" id="answers">
+      <button class="btn ansBtn" data-ans="A" aria-label="選 A">A</button>
+      <button class="btn ansBtn" data-ans="B" aria-label="選 B">B</button>
+      <button class="btn ansBtn" data-ans="C" aria-label="選 C">C</button>
+      <button class="btn ansBtn" data-ans="D" aria-label="選 D">D</button>
+    </div>
+    <a class="videoLink hidden" id="videoLink" href="#" target="_blank" rel="noopener noreferrer">
+      <span class="play" aria-hidden="true"><svg><use href="#ico-play"/></svg></span>
+      <span class="vText"><span class="vCta">觀看相關防詐影片<span class="lang" id="videoLang"></span></span><span class="vTitle" id="videoTitle"></span></span>
+    </a>
+    <div class="actionRow hidden" id="actionRow">
+      <button class="btn again" id="again">再答一次</button>
+      <button class="btn drawHome" id="drawHome">再抽一張</button>
+    </div>
+  </div>
+  <p class="hint hidden" id="hint">看完題目後，按下下方的 A、B、C、D 作答</p>
+</main>
+
+<script id="questions-data" type="application/json">
+[
+ {
+  "id": "common_01",
+  "type": "attack",
+  "q": "收到陌生訊息，聲稱點擊連結就能領取免費禮物，應該怎麼做？",
+  "opts": [
+   "立即點擊領取",
+   "先轉傳給親友",
+   "不要急著點擊，透過官方管道查證",
+   "回覆訊息詢問如何領取"
+  ],
+  "letter": "C",
+  "expl": "免費贈品可能是誘導點擊的手法，應先查證來源。",
+  "elder": "【口訣：免費的最貴，連結不要點】天下沒有白吃的午餐！免費貼圖、領禮物多半是騙取個資的釣魚陷阱，先別點也別轉傳。",
+  "videoLang": "臺語",
+  "videoTitle": "臺語版【政令宣導咿~愛注意哦】反詐騙篇",
+  "videoUrl": "https://youtu.be/LtAePZyzpZ4"
+ },
+ {
+  "id": "common_02",
+  "type": "shield",
+  "q": "收到通知，聲稱你的網路帳號有問題，要求立刻點連結重新登入，哪種做法較安全？",
+  "opts": [
+   "直接點擊連結登入",
+   "自行開啟官方網站或 App 查證",
+   "回覆訊息提供帳號",
+   "把訊息轉傳給所有朋友"
+  ],
+  "letter": "B",
+  "expl": "不要使用可疑訊息提供的連結，應自行從官方管道確認。",
+  "elder": "【口訣：網址不亂點，自己開 App 查】詐騙集團最愛假冒帳號異常。不要點簡訊裡的網址，自己打開平常使用的官方 App 確認最安全。",
+  "videoLang": "臺語",
+  "videoTitle": "金管會銀行局微電影防制詐騙台語完整版",
+  "videoUrl": "https://youtu.be/aJwXAizyt8Y"
+ },
+ {
+  "id": "common_03",
+  "type": "attack",
+  "q": "收到銀行或購物平台通知，要求更新個人資料才能領取優惠，應該怎麼辦？",
+  "opts": [
+   "立即填寫資料",
+   "確認自己有使用該平台就照做",
+   "先透過官方網站或客服確認活動真偽",
+   "請對方再寄一次連結"
+  ],
+  "letter": "C",
+  "expl": "即使冒用熟悉的品牌名稱，也要透過官方管道查證。",
+  "elder": "【口訣：更新資料先求證】就算看到熟悉的銀行或賣場商標，也可能是假的！先打卡片背面的客服電話確認真偽，別急著填資料。",
+  "videoLang": "臺語",
+  "videoTitle": "金管會銀行局微電影防制詐騙台語完整版",
+  "videoUrl": "https://youtu.be/aJwXAizyt8Y"
+ },
+ {
+  "id": "common_04",
+  "type": "shield",
+  "q": "有人打電話說訂單設定錯誤，要求你到 ATM 操作才能避免被扣款，應該怎麼做？",
+  "opts": [
+   "依照指示操作",
+   "不要操作，掛斷後自行向官方客服或 165 查證",
+   "提供提款卡資料讓對方協助",
+   "請對方在線上等候並照做"
+  ],
+  "letter": "B",
+  "expl": "ATM 沒有替陌生來電取消分期付款的功能，不應依指示操作。",
+  "elder": "【口訣：ATM 只能領錢轉帳，不能取消扣款】聽到「設定錯誤、重複扣款、操作提款機」百分之百是詐騙！立刻掛斷並打 165 查證。",
+  "videoLang": "臺語",
+  "videoTitle": "165反詐騙宣導台語篇",
+  "videoUrl": "https://youtu.be/iLfSYhE97Dw"
+ },
+ {
+  "id": "common_05",
+  "type": "attack",
+  "q": "接到疑似詐騙電話或收到可疑郵件時，哪種處理方式較適當？",
+  "opts": [
+   "回撥對方提供的電話",
+   "依照來電顯示判斷真假",
+   "向官方管道查證，必要時撥打 165 反詐騙專線",
+   "只要沒有要求匯款就不用理會"
+  ],
+  "letter": "C",
+  "expl": "應使用自己查到的官方聯絡方式查證，不要只相信對方提供的資訊。",
+  "elder": "【口訣：不回撥對方給的號碼】來電顯示 +886 或陌生號碼都可能被竄改。要自己查官方電話或直接撥打 165 反詐騙專線確認。",
+  "videoLang": "臺語",
+  "videoTitle": "新型態複合式詐騙假做165反詐專線共人拐｜公視台語台",
+  "videoUrl": "https://youtu.be/c4sTVj_UuAA"
+ },
+ {
+  "id": "common_06",
+  "type": "shield",
+  "q": "網路商店的商品價格遠低於一般行情，應該怎麼做？",
+  "opts": [
+   "看到便宜就立即下單",
+   "先查詢商家評價、平台保障及商品資訊",
+   "只要商品照片清楚就可信",
+   "先匯款才能保留優惠"
+  ],
+  "letter": "B",
+  "expl": "價格異常低廉可能有風險，購買前應多方查證。",
+  "elder": "【口訣：價格太便宜，一定有問題】遠低於市價的名牌或健康食品，多半是一頁式詐騙或假貨。下單前先看評價，最好請家人幫忙確認。",
+  "videoLang": "臺語",
+  "videoTitle": "臺語版【政令宣導咿~愛注意哦】反詐騙篇",
+  "videoUrl": "https://youtu.be/LtAePZyzpZ4"
+ },
+ {
+  "id": "common_07",
+  "type": "attack",
+  "q": "網路購物後，賣家一直以貨物延遲為由不出貨，也不願提供明確資訊，應該怎麼做？",
+  "opts": [
+   "繼續匯款催促出貨",
+   "保留交易紀錄，透過平台客服或相關管道處理",
+   "提供更多個人資料換取出貨",
+   "刪除對話紀錄"
+  ],
+  "letter": "B",
+  "expl": "保留訂單、付款及對話紀錄，有助於後續申訴或查證。",
+  "elder": "【口訣：保留證據找客服】遇到拖延不出貨，千萬別再匯錢！把訂單畫面、匯款收據和對話截圖留好，找平台客服或打 165 申訴。",
+  "videoLang": "國語",
+  "videoTitle": "165防詐宣導動畫：防制解除分期付款與網購詐騙",
+  "videoUrl": "https://youtu.be/hCZzyk9Kup8"
+ },
+ {
+  "id": "common_08",
+  "type": "shield",
+  "q": "網路認識的人突然以投資、急用錢等理由要求你匯款，應該怎麼做？",
+  "opts": [
+   "因為聊得很熟就匯款",
+   "先借少量試試看",
+   "不要匯款，先向可信任的人討論並查證",
+   "請對方提供一張照片就相信"
+  ],
+  "letter": "C",
+  "expl": "網路交友不代表已確認對方身分，不應因情感或急迫理由匯款。",
+  "elder": "【口訣：談到錢、談投資，通通說不】網路上聊得再投緣，只要開口借錢、邀你一起賺大錢，先停下來跟子女或信任的親友商量。",
+  "videoLang": "臺語",
+  "videoTitle": "金管會「防制詐騙假投資」完整台語版",
+  "videoUrl": "https://youtu.be/Lv8yD0SNf70"
+ },
+ {
+  "id": "common_09",
+  "type": "attack",
+  "q": "下列哪一種密碼設定方式較安全？",
+  "opts": [
+   "使用生日或電話號碼",
+   "使用 12345678",
+   "使用長度足夠且不易猜測的獨特密碼",
+   "所有網站都使用同一組簡單密碼"
+  ],
+  "letter": "C",
+  "expl": "避免使用容易被猜到的個人資訊，也不要在不同服務重複使用同一組密碼。",
+  "elder": "【口訣：密碼不用生日電話，夠長才安全】123456 或生日、手機號碼太容易被猜到，密碼要設長一點（英文字母加數字）才不容易被盜。",
+  "videoLang": "國語",
+  "videoTitle": "趨勢科技AI防詐達人：詐騙廣告、AI換臉、釣魚簡訊，精準識破",
+  "videoUrl": "https://youtu.be/6k38oi2D-Rw"
+ },
+ {
+  "id": "common_10",
+  "type": "shield",
+  "q": "收到訊息要求提供帳號密碼或驗證碼，應該怎麼做？",
+  "opts": [
+   "直接提供以完成驗證",
+   "只提供驗證碼，不提供密碼",
+   "不要提供，透過官方管道確認",
+   "請對方保證不會外流後再提供"
+  ],
+  "letter": "C",
+  "expl": "帳號密碼及一次性驗證碼都不應交給他人。",
+  "elder": "【口訣：驗證碼就是家裡鑰匙，絕不給人】收到 4 位數或 6 位數「簡訊驗證碼」，不管是誰（連好朋友或客服）跟你要，都絕對不能告訴他。",
+  "videoLang": "臺語",
+  "videoTitle": "金管會銀行局微電影防制詐騙台語完整版",
+  "videoUrl": "https://youtu.be/aJwXAizyt8Y"
+ },
+ {
+  "id": "common_11",
+  "type": "attack",
+  "q": "使用公共場所的電腦登入個人帳號後，離開前應該怎麼做？",
+  "opts": [
+   "直接關閉螢幕",
+   "登出帳號，並確認沒有儲存密碼",
+   "把密碼留在瀏覽器方便下次使用",
+   "請下一位使用者幫忙登出"
+  ],
+  "letter": "B",
+  "expl": "公共設備可能被其他人使用，離開前應登出並避免留下登入資訊。",
+  "elder": "【口訣：公用電腦用完，一定要登出】在圖書館、里民中心或超商使用公用電腦，離開前務必按「登出」，並選擇「不要儲存密碼」。",
+  "videoLang": "國語",
+  "videoTitle": "舊手機回收量飆眉角多！記得要拔SIM卡、個資格式化",
+  "videoUrl": "https://youtu.be/vtsxP4D4ayY"
+ },
+ {
+  "id": "common_12",
+  "type": "shield",
+  "q": "使用社群或網路服務時，哪種做法有助於保護帳號？",
+  "opts": [
+   "把密碼告訴熟識朋友",
+   "使用容易記的生日當密碼",
+   "為不同重要服務設定不同且不易猜的密碼",
+   "將密碼寫在公開貼文中"
+  ],
+  "letter": "C",
+  "expl": "不同服務使用不同密碼，可降低單一帳號外洩造成的影響。",
+  "elder": "【口訣：重要帳號，密碼要分開】銀行、LINE、臉書不要用同一組密碼，萬一其中一個被盜，其他帳號才不會跟著遭殃。",
+  "videoLang": "國語",
+  "videoTitle": "趨勢科技AI防詐達人：詐騙廣告、AI換臉、釣魚簡訊，精準識破",
+  "videoUrl": "https://youtu.be/6k38oi2D-Rw"
+ },
+ {
+  "id": "common_13",
+  "type": "attack",
+  "q": "在網站填寫姓名、電話、地址等資料前，應該先做什麼？",
+  "opts": [
+   "不看內容直接填寫",
+   "確認網站是否可信，並閱讀個資及隱私權說明",
+   "只要有抽獎就提供",
+   "把資料填得越完整越好"
+  ],
+  "letter": "B",
+  "expl": "提供個人資料前，應確認蒐集目的及網站的隱私權說明。",
+  "elder": "【口訣：看清楚再填資料】遇到抽獎或填問卷要你寫身分證、地址、電話時，先確認是不是正派單位辦的活動，別為了小贈品賣掉個資。",
+  "videoLang": "臺語",
+  "videoTitle": "臺語版【政令宣導咿~愛注意哦】反詐騙篇",
+  "videoUrl": "https://youtu.be/LtAePZyzpZ4"
+ },
+ {
+  "id": "common_14",
+  "type": "shield",
+  "q": "在社群平台分享照片或生活資訊時，哪種做法較安全？",
+  "opts": [
+   "公開住址、行程及聯絡方式",
+   "分享前留意是否包含個人隱私或位置資訊",
+   "所有貼文都設定公開",
+   "將陌生人全部加入好友"
+  ],
+  "letter": "B",
+  "expl": "照片及貼文可能透露住址、行程或其他個人資訊，分享前應先檢查。",
+  "elder": "【口訣：出遊打卡不露家門】在臉書或 LINE 分享照片前，檢查背景有沒有拍到門牌號碼、車牌或機票個資，避免被有心人盯上。",
+  "videoLang": "國語",
+  "videoTitle": "舊手機回收量飆眉角多！記得要拔SIM卡、個資格式化",
+  "videoUrl": "https://youtu.be/vtsxP4D4ayY"
+ },
+ {
+  "id": "common_15",
+  "type": "attack",
+  "q": "收到訊息要求轉傳給多位朋友，並聲稱轉傳就能得到獎品，應該怎麼做？",
+  "opts": [
+   "立刻轉傳給所有聯絡人",
+   "先轉傳一半測試",
+   "不要輕易轉傳，先查證訊息真偽",
+   "要求朋友也一起轉傳"
+  ],
+  "letter": "C",
+  "expl": "不明來源的轉傳訊息可能是垃圾訊息或詐騙，不應任意散播。",
+  "elder": "【口訣：群發領獎是騙局，切勿幫轉傳】「轉傳給 10 個群組就送禮券」都是騙流量或竊取個資的假消息，看到直接刪除，不要轉傳害到親友。",
+  "videoLang": "臺語",
+  "videoTitle": "公視台語台 YO!少年代｜超驚人的假消息！四招教你辨真假",
+  "videoUrl": "https://youtu.be/ZWF4UiCH7YQ"
+ },
+ {
+  "id": "common_16",
+  "type": "shield",
+  "q": "準備出售或送出不再使用的手機前，應該怎麼做？",
+  "opts": [
+   "直接交給下一位使用者",
+   "只刪除桌面上的照片",
+   "備份重要資料後，登出帳號並清除裝置資料",
+   "只要關機就可以"
+  ],
+  "letter": "C",
+  "expl": "舊手機可能留有帳號及個人資料，交付前應妥善清除。",
+  "elder": "【口訣：舊手機送人前，記得恢復原廠設定】舊手機裡有滿滿的照片、LINE 和銀行紀錄，轉送或回收前，請家人幫忙備份並「清除所有資料」。",
+  "videoLang": "國語",
+  "videoTitle": "舊手機回收量飆眉角多！記得要拔SIM卡、個資格式化",
+  "videoUrl": "https://youtu.be/vtsxP4D4ayY"
+ },
+ {
+  "id": "common_17",
+  "type": "attack",
+  "q": "有人在網路上公開他人的姓名、電話或住址，並鼓勵大家去騷擾對方，這樣做可能造成什麼問題？",
+  "opts": [
+   "只是網路玩笑，不會有影響",
+   "可能侵犯他人隱私並造成傷害",
+   "只要沒有收錢就沒問題",
+   "公開資料代表大家都能任意使用"
+  ],
+  "letter": "B",
+  "expl": "未經同意散布他人個資可能造成隱私及安全風險。",
+  "elder": "【口訣：肉搜公開個資會犯法】隨意把別人的電話、住址貼上網叫大家去罵他，不僅傷害別人，還可能觸犯《個人資料保護法》。",
+  "videoLang": "國語",
+  "videoTitle": "舊手機回收量飆眉角多！記得要拔SIM卡、個資格式化",
+  "videoUrl": "https://youtu.be/vtsxP4D4ayY"
+ },
+ {
+  "id": "common_18",
+  "type": "shield",
+  "q": "網路上認識的人要求你提供私密照片或個人資料，應該怎麼做？",
+  "opts": [
+   "因為是朋友就提供",
+   "先提供一部分",
+   "拒絕提供，必要時封鎖並向可信任的人求助",
+   "要求對方先傳照片交換"
+  ],
+  "letter": "C",
+  "expl": "不應因網友情誼或要求而提供私密資料或照片。",
+  "elder": "【口訣：私密照片絕不拍、絕不傳】網路世界真假難辨，不管對方說得多好聽，絕不傳送私密照或證件照，遇到糾纏立刻封鎖並求助。",
+  "videoLang": "臺語",
+  "videoTitle": "165反詐騙宣導台語篇",
+  "videoUrl": "https://youtu.be/iLfSYhE97Dw"
+ },
+ {
+  "id": "common_19",
+  "type": "attack",
+  "q": "網路朋友邀請你單獨到不熟悉的地方見面，哪種做法較安全？",
+  "opts": [
+   "不告訴任何人就前往",
+   "先確認對方身分，告知可信任的人並選擇公開場所",
+   "直接搭乘對方安排的車",
+   "把住址傳給對方方便接送"
+  ],
+  "letter": "B",
+  "expl": "網路身分不一定真實，見面前應查證並採取安全措施。",
+  "elder": "【口訣：見網友要報備、約白天公共場所】網路認識的朋友要約見面，一定要先告訴家人行蹤，並約在人多的咖啡廳或車站，絕不上對方的車。",
+  "videoLang": "臺語",
+  "videoTitle": "165反詐騙宣導台語篇",
+  "videoUrl": "https://youtu.be/iLfSYhE97Dw"
+ },
+ {
+  "id": "common_20",
+  "type": "shield",
+  "q": "收到親友傳來的借錢訊息，但內容和平常說話方式不同，應該怎麼做？",
+  "opts": [
+   "立即匯款幫忙",
+   "直接回覆訊息中的帳號",
+   "用原本熟悉的電話或其他方式聯絡親友確認",
+   "把訊息轉傳給其他人代為判斷"
+  ],
+  "letter": "C",
+  "expl": "帳號可能遭冒用，應透過原本已知的聯絡方式確認本人。",
+  "elder": "【口訣：LINE 借錢，先打電話聽聲音】親友用 LINE 突然借錢、語氣怪怪的，通常是帳號被盜了！直接打原本的手機號碼確認本人最保險。",
+  "videoLang": "臺語",
+  "videoTitle": "新型態複合式詐騙假做165反詐專線共人拐｜公視台語台",
+  "videoUrl": "https://youtu.be/c4sTVj_UuAA"
+ },
+ {
+  "id": "common_21",
+  "type": "attack",
+  "q": "看到網路上令人震驚的消息，還沒有確認來源時，應該怎麼做？",
+  "opts": [
+   "立刻轉傳讓大家知道",
+   "先查詢可信任的新聞或官方來源",
+   "只看標題就相信",
+   "留言要求大家一起分享"
+  ],
+  "letter": "B",
+  "expl": "未經查證的訊息可能是錯誤資訊，不應急著轉傳。",
+  "elder": "【口訣：看到驚人消息，先停 3 秒查證】越讓人緊張、生氣的新聞或偏方越可能是假的！先問問家人、看新聞台或用查核工具確認再說。",
+  "videoLang": "臺語",
+  "videoTitle": "公視台語台 YO!少年代｜超驚人的假消息！四招教你辨真假",
+  "videoUrl": "https://youtu.be/ZWF4UiCH7YQ"
+ },
+ {
+  "id": "common_22",
+  "type": "shield",
+  "q": "收到中獎通知，要求點擊連結輸入資料才能領獎，應該怎麼確認？",
+  "opts": [
+   "直接點擊連結",
+   "請陌生網友幫忙確認",
+   "向主辦單位的官方管道查證",
+   "只要有自己的姓名就是真的"
+  ],
+  "letter": "C",
+  "expl": "應透過官方網站或客服查證活動，不要直接使用訊息中的連結。",
+  "elder": "【口訣：天降大獎先求證】沒參加抽獎卻收到中獎通知，還要先點網址填資料，都是騙局！直接上主辦單位官網或打電話詢問。",
+  "videoLang": "臺語",
+  "videoTitle": "臺語版【政令宣導咿~愛注意哦】反詐騙篇",
+  "videoUrl": "https://youtu.be/LtAePZyzpZ4"
+ },
+ {
+  "id": "common_23",
+  "type": "attack",
+  "q": "看到一張照片或一段影片，內容可能經過變造，應該怎麼做？",
+  "opts": [
+   "只要畫面清楚就相信",
+   "先查找原始來源及其他可信資訊",
+   "看到很多人分享就相信",
+   "立刻轉傳提醒大家"
+  ],
+  "letter": "B",
+  "expl": "影像可能經過編輯或 AI 生成，應比對來源及其他資訊再判斷。",
+  "elder": "【口訣：眼見不一定為憑，AI 也會造假】現在科技可以合成假照片、假名人推薦影片，看到奇怪的影片先別急著相信或下單，多方比對來源。",
+  "videoLang": "臺語",
+  "videoTitle": "公視台語台 YO!少年代｜超驚人的假消息！四招教你辨真假",
+  "videoUrl": "https://youtu.be/ZWF4UiCH7YQ"
+ },
+ {
+  "id": "common_24",
+  "type": "shield",
+  "q": "掃描海報或訊息中的 QR Code 後，發現網址看起來陌生或不合理，應該怎麼做？",
+  "opts": [
+   "直接開啟並輸入資料",
+   "先確認網址是否可信，不明連結不要開啟",
+   "依照畫面要求下載軟體",
+   "轉傳給親友測試"
+  ],
+  "letter": "B",
+  "expl": "掃描 QR Code 後仍須檢查導向網址，避免進入可疑網站。",
+  "elder": "【口訣：不明 QR Code 不要隨便掃】路邊傳單或陌生訊息裡的條碼，掃描後如果跳出奇怪的英文網址，立刻關掉不要點進去。",
+  "videoLang": "國語",
+  "videoTitle": "QR Code成詐騙新武器！釣魚威脅暴增146%「黑白方塊」藏陷阱｜TVBS新聞",
+  "videoUrl": "https://youtu.be/3yYsZSYNS5I"
+ },
+ {
+  "id": "common_25",
+  "type": "attack",
+  "q": "收到陌生來源提供的附件或要求下載的檔案，應該怎麼做？",
+  "opts": [
+   "立即開啟查看",
+   "先確認寄件者及檔案來源，不明附件不要開啟",
+   "轉寄給朋友幫忙開啟",
+   "下載後再決定是否安全"
+  ],
+  "letter": "B",
+  "expl": "不明附件或下載檔案可能含有惡意程式，應先確認來源。",
+  "elder": "【口訣：陌生檔案不要開】收到不認識的人寄來的檔案或下載連結，裡面可能藏有電腦病毒，會偷看手機裡的資料，直接刪除最安全。",
+  "videoLang": "國語",
+  "videoTitle": "QR Code成詐騙新武器！釣魚威脅暴增146%「黑白方塊」藏陷阱｜TVBS新聞",
+  "videoUrl": "https://youtu.be/3yYsZSYNS5I"
+ },
+ {
+  "id": "common_26",
+  "type": "shield",
+  "q": "使用公共 Wi-Fi 時，哪種做法較安全？",
+  "opts": [
+   "在不明網路輸入銀行密碼",
+   "使用來路不明且不需驗證的熱點處理重要交易",
+   "避免在不可信的公共網路輸入敏感資料",
+   "把手機設定成自動連線所有熱點"
+  ],
+  "letter": "C",
+  "expl": "公共 Wi-Fi 的安全性不一定可靠，避免在不可信網路處理敏感資訊。",
+  "elder": "【口訣：免費 Wi-Fi 不轉帳】在車站、餐廳連上不用密碼的免費 Wi-Fi 時，可以用來看影片、看新聞，但不要用來操作網路銀行或輸入密碼。",
+  "videoLang": "國語",
+  "videoTitle": "趨勢科技AI防詐達人：詐騙廣告、AI換臉、釣魚簡訊，精準識破",
+  "videoUrl": "https://youtu.be/6k38oi2D-Rw"
+ },
+ {
+  "id": "common_27",
+  "type": "attack",
+  "q": "手機突然出現不明警告，要求付款或下載程式才能繼續使用，應該怎麼做？",
+  "opts": [
+   "照畫面指示付款",
+   "下載畫面指定的程式",
+   "不要依照可疑指示操作，改向官方客服或可信任人員求助",
+   "把警告轉傳給所有聯絡人"
+  ],
+  "letter": "C",
+  "expl": "不明警告可能是詐騙或惡意程式訊息，應先查證來源。",
+  "elder": "【口訣：手機跳中毒警告，別點下載】瀏覽網頁突然跳出「手機已中毒、請立即下載清理程式」都是假廣告，直接把網頁關掉就好，千萬別下載。",
+  "videoLang": "國語",
+  "videoTitle": "QR Code成詐騙新武器！釣魚威脅暴增146%「黑白方塊」藏陷阱｜TVBS新聞",
+  "videoUrl": "https://youtu.be/3yYsZSYNS5I"
+ },
+ {
+  "id": "common_28",
+  "type": "shield",
+  "q": "在網路上看到針對他人的謠言或攻擊言論，哪種做法較適當？",
+  "opts": [
+   "跟著轉傳增加討論",
+   "加入留言辱罵對方",
+   "不散播未經查證的內容，保持尊重",
+   "搜尋對方個資公開"
+  ],
+  "letter": "C",
+  "expl": "不散播謠言並尊重他人，有助於減少網路傷害。",
+  "elder": "【口訣：網路發言要尊重，不跟著起鬨】看到網路上有人在吵架或散播謠言，不留言跟著罵、也不轉傳，一起維持友善健康的網路環境。",
+  "videoLang": "臺語",
+  "videoTitle": "公視台語台 YO!少年代｜超驚人的假消息！四招教你辨真假",
+  "videoUrl": "https://youtu.be/ZWF4UiCH7YQ"
+ },
+ {
+  "id": "common_29",
+  "type": "attack",
+  "q": "接到自稱「檢察官或警察」的電話，說你涉及洗錢案件需要監管帳戶並交付存摺印章，應該怎麼做？",
+  "opts": [
+   "趕快把存摺與提款卡交給對方保管",
+   "依照電話指示去銀行把定存解約匯款",
+   "立刻掛斷電話，檢警絕不會要求監管帳戶或收取財物，並撥打 165 查證",
+   "害怕被抓，聽從指示不能告訴家人"
+  ],
+  "letter": "C",
+  "expl": "檢警調機關不會以電話要求監管帳戶、交付存摺或匯款，遇到此類來電應立即掛斷並撥打 165 反詐騙專線查證。",
+  "elder": "【口訣：檢警不監管帳戶，要錢就是詐騙】真正的警察或檢察官絕對不會打電話叫你交出存摺、提款卡或把錢轉到安全帳戶！聽到馬上掛斷並打 165。",
+  "videoLang": "臺語",
+  "videoTitle": "新型態複合式詐騙假做165反詐專線共人拐｜公視台語台",
+  "videoUrl": "https://youtu.be/c4sTVj_UuAA"
+ },
+ {
+  "id": "common_30",
+  "type": "shield",
+  "q": "在通訊軟體看到「保證獲利、穩賺不賠」的飆股投資群組，並要求下載不明投資 App 匯款，應該怎麼做？",
+  "opts": [
+   "趁著行情好趕快投入退休金",
+   "先匯一筆小錢跟著老師操作看看",
+   "天下沒有穩賺不賠的投資，切勿下載不明 App 或匯款給陌生帳戶",
+   "把群組推薦給親朋好友一起賺"
+  ],
+  "letter": "C",
+  "expl": "標榜「保證獲利、穩賺不賠」及要求下載非官方投資軟體、匯款至個人帳戶者，皆為典型假投資詐騙手法。",
+  "elder": "【口訣：保證獲利、穩賺不賠，百分之百是詐騙】投資一定有風險！看到 LINE 群組有「投資老師」帶你賺大錢、還要下載不明軟體，千萬別匯款，守住養老金最要緊。",
+  "videoLang": "臺語",
+  "videoTitle": "金管會「防制詐騙假投資」完整台語版",
+  "videoUrl": "https://youtu.be/Lv8yD0SNf70"
+ }
+]
+</script>
+<script>
+(function(){
+'use strict';
+var QUESTIONS = JSON.parse(document.getElementById('questions-data').textContent);
+var LETTERS = ['A','B','C','D'];
+var TYPES = {
+  attack: { name:'攻擊卡', icon:'ico-bomb',
+            ok:'答對！破譯值 +1', bad:'答錯，護盾 -1' },
+  shield: { name:'護盾卡', icon:'ico-shield',
+            ok:'答對！護盾 +1', bad:'沒關係，再接再厲' }
+};
+
+var $ = function(id){ return document.getElementById(id); };
+var picker=$('picker'), scene=$('scene'), floatEl=$('float'), flipper=$('flipper');
+var faces={front:$('faceFront'), back:$('faceBack')};
+var controls=$('controls'), answers=$('answers'), again=$('again'), hint=$('hint');
+var testLinks=$('testLinks');
+
+var params = new URLSearchParams(location.search);
+var urlType = (params.get('type')||'').toLowerCase();
+var testing = !(urlType==='attack' || urlType==='shield');
+
+var state = { type:null, view:'picker', current:null, busy:false, rot:0, visible:'front' };
+
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function icon(t, cls){ return '<svg class="'+cls+'" aria-hidden="true"><use href="#'+TYPES[t].icon+'"/></svg>'; }
+function leaves(){ return '<svg class="leaves" aria-hidden="true"><use href="#leaves"/></svg>'; }
+function pool(type){ return QUESTIONS.filter(function(q){ return q.type===type; }); }
+
+/* ---------- non-repeating draw (localStorage) ---------- */
+var memStore = {};
+function storeGet(k){ try{ var v=localStorage.getItem(k); return v; }catch(e){ return memStore[k]||null; } }
+function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memStore[k]=v; } }
+function storeDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete memStore[k]; } }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function drawQuestion(type){
+  var key='fangzha_pool_'+type, lastKey='fangzha_last_'+type;
+  var ids = pool(type).map(function(q){ return q.id; });
+  var remaining=null;
+  try{ remaining = JSON.parse(storeGet(key)); }catch(e){ remaining=null; }
+  if(!Array.isArray(remaining)) remaining=[];
+  remaining = remaining.filter(function(id,i,arr){ return ids.indexOf(id)>=0 && arr.indexOf(id)===i; });
+  if(remaining.length===0){
+    remaining = shuffle(ids.slice());
+    var last = storeGet(lastKey);
+    // avoid the same card twice in a row across reshuffles
+    if(remaining.length>1 && remaining[remaining.length-1]===last){ var t=remaining[0]; remaining[0]=remaining[remaining.length-1]; remaining[remaining.length-1]=t; }
+  }
+  var id = remaining.pop();
+  storeSet(key, JSON.stringify(remaining));
+  storeSet(lastKey, id);
+  for(var i=0;i<QUESTIONS.length;i++){ if(QUESTIONS[i].id===id) return QUESTIONS[i]; }
+  return pool(type)[0];
+}
+
+/* ---------- templates ---------- */
+function cardBackHTML(t){
+  return '<div class="card">'+'<div class="paper">'+leaves()+
+    '<div class="fit">'+icon(t,'backIcon')+
+    '<div class="backName">'+TYPES[t].name+'</div>'+
+    '<div class="backSub">網路安全小偵探<br>防詐闖關大挑戰</div>'+
+    '<div class="tapBadge">點擊翻牌答題</div>'+
+    '</div></div></div>';
+}
+function questionHTML(t,q){
+  var lis = q.opts.map(function(o,i){ return '<li><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></li>'; }).join('');
+  return '<div class="card"><div class="paper">'+leaves()+
+    '<div class="fit">'+
+      '<div class="qHead">'+icon(t,'qIcon')+
+        '<div><span class="typeBadge">'+TYPES[t].name+'</span></div>'+
+        '<div class="qid">'+esc(q.id)+'</div></div>'+
+      '<div class="qText">'+esc(q.q)+'</div>'+
+      '<ul class="opts">'+lis+'</ul>'+
+    '</div></div></div>';
+}
+function splitElder(s){
+  var m = /^【口訣：([^】]*)】(.*)$/.exec(s);
+  return m ? { koujue:m[1], detail:m[2] } : { koujue:'', detail:s };
+}
+var videoLink=$('videoLink');
+function updateVideoLink(q, show){
+  if(!show || !q || !q.videoUrl){
+    videoLink.classList.add('hidden');
+    videoLink.removeAttribute('href');
+    document.body.classList.remove('videoShown');
+    return;
+  }
+  videoLink.setAttribute('href', q.videoUrl);
+  $('videoLang').textContent = q.videoLang || '';
+  $('videoLang').classList.toggle('hidden', !q.videoLang);
+  $('videoTitle').textContent = q.videoTitle || '';
+  videoLink.setAttribute('aria-label', '觀看相關防詐影片：'+(q.videoTitle||''));
+  videoLink.classList.remove('hidden');
+  document.body.classList.add('videoShown');
+}
+function resultHTML(t,q,pick){
+  var correct = pick===q.letter;
+  var e = splitElder(q.elder);
+  var idx = LETTERS.indexOf(q.letter);
+  var body = '';
+  var banner;
+  if(correct){
+    banner = '<div class="banner ok">'+TYPES[t].ok+'</div>';
+    body += '<div class="koujue">【口訣：<br>'+esc(e.koujue)+'】</div>';
+    if(t==='attack') body += '<div class="detail">'+esc(e.detail)+'</div>';
+  }else{
+    banner = '<div class="banner '+(t==='attack'?'bad':'soft')+'">'+TYPES[t].bad+'</div>';
+    body += '<div class="ansLabel">正確答案：'+esc(q.letter)+'</div>'+
+            '<div class="ansText">'+esc(q.opts[idx])+'</div>';
+    if(t==='attack') body += '<div class="expl">'+esc(q.expl)+'</div>';
+  }
+  return '<div class="card"><div class="paper">'+leaves()+
+    '<div class="fit">'+icon(t,'qIcon')+ banner +
+      '<div class="rMeta">'+TYPES[t].name+'　<span class="qid">'+esc(q.id)+'</span></div>'+
+      body +
+      '<div class="yourPick">你選了 '+esc(pick)+'</div>'+
+    '</div></div></div>';
+}
+
+/* ---------- auto fit text inside the parchment ---------- */
+function contentOverflows(f){
+  if(f.scrollHeight > f.clientHeight+1 || f.scrollWidth > f.clientWidth+1) return true;
+  // Layout offsets (unlike getBoundingClientRect) ignore the 3D flip transform of the hidden face.
+  var top=f.clientTop+parseFloat(getComputedStyle(f).paddingTop);
+  var bottom=f.clientTop+f.clientHeight-parseFloat(getComputedStyle(f).paddingBottom);
+  for(var k=0;k<f.children.length;k++){
+    var c=f.children[k];
+    if(c.offsetHeight===0 && c.offsetWidth===0) continue;
+    var y=0, x=c;
+    while(x && x!==f){ y+=x.offsetTop; x=x.offsetParent; }
+    if(x!==f) continue;
+    if(y < top-1 || y + c.offsetHeight > bottom+1) return true;
+  }
+  return false;
+}
+function baseUiSize(){
+  // custom properties return the unevaluated clamp() text, so resolve --ui through a probe element
+  var probe=document.createElement('div');
+  probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;font-size:var(--ui)';
+  document.body.appendChild(probe);
+  var s=parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
+  return s||16;
+}
+function fitFace(faceEl){
+  var fits = faceEl.querySelectorAll('.fit');
+  for(var i=0;i<fits.length;i++){
+    var f=fits[i]; var size=baseUiSize();
+    f.style.fontSize = size+'px';
+    var guard=0;
+    while(guard<30 && contentOverflows(f) && size>10){
+      size -= 0.5; f.style.fontSize = size+'px'; guard++;
+    }
+  }
+}
+
+/* ---------- flip engine ---------- */
+function showOn(side, html){
+  faces[side].innerHTML = html;
+  fitFace(faces[side]);
+}
+function flipTo(html, done){
+  var prev = state.visible;
+  var hidden = prev==='front' ? 'back' : 'front';
+  faces[hidden].classList.add('faceHidden');
+  showOn(hidden, html);
+  state.rot += 180;
+  state.visible = hidden;
+  state.busy = true;
+  flipper.style.transform = 'rotateY('+state.rot+'deg)';
+  var swapped=false;
+  var swapFaces=function(){
+    if(swapped) return; swapped=true;
+    faces[prev].classList.add('faceHidden');
+    faces[hidden].classList.remove('faceHidden');
+  };
+  var midTimer = setTimeout(swapFaces, 220);
+  var finished=false;
+  var end=function(){
+    if(finished) return; finished=true; state.busy=false;
+    clearTimeout(midTimer);
+    swapFaces();
+    faces[prev].innerHTML = '';
+    flipper.removeEventListener('transitionend', end);
+    if(done) done();
+  };
+  flipper.addEventListener('transitionend', end);
+  setTimeout(end, 950);
+}
+function setInstant(html){
+  state.visible='front'; state.rot=0;
+  flipper.classList.add('noanim');
+  flipper.style.transform='rotateY(0deg)';
+  faces.front.classList.remove('faceHidden');
+  faces.back.classList.add('faceHidden');
+  showOn('front', html); showOn('back','');
+  void flipper.offsetWidth;
+  flipper.classList.remove('noanim');
+}
+
+/* ---------- views ---------- */
+function setControls(which){
+  controls.classList.toggle('hidden', which==='none');
+  answers.classList.toggle('hidden', which!=='answers');
+  $('actionRow').classList.toggle('hidden', which!=='again');
+  hint.classList.toggle('hidden', which!=='answers');
+  if(which!=='again') updateVideoLink(null, false);
+}
+function showPicker(){
+  state.view='picker'; state.type=null;
+  document.body.classList.remove('shield');
+  picker.classList.remove('hidden');
+  scene.classList.add('hidden');
+  setControls('none');
+  testLinks.classList.add('hidden');
+}
+function enterType(t){
+  state.type=t;
+  document.body.classList.toggle('shield', t==='shield');
+  picker.classList.add('hidden');
+  scene.classList.remove('hidden');
+  testLinks.classList.toggle('hidden', !testing);
+  showBack();
+}
+function showBack(){
+  state.view='back'; state.current=null;
+  floatEl.classList.add('on');
+  setInstant(cardBackHTML(state.type));
+  fitFace(faces.front);
+  setControls('none');
+  flipper.setAttribute('aria-label','點擊翻牌答題');
+}
+function drawAndFlip(){
+  if(state.busy || state.view!=='back') return;
+  state.current = drawQuestion(state.type);
+  state.view='flipping';
+  floatEl.classList.remove('on');
+  flipTo(questionHTML(state.type, state.current), function(){
+    state.view='question';
+    setControls('answers');
+    flipper.setAttribute('aria-label','題目');
+  });
+}
+function answer(letter){
+  if(state.busy || state.view!=='question' || !state.current) return;
+  state.lastPick = letter;
+  var q=state.current, t=state.type;
+  state.view='flipping';
+  setControls('none');
+  flipTo(resultHTML(t,q,letter), function(){
+    state.view='result';
+    setControls('again');
+    updateVideoLink(state.current, state.lastPick!==state.current.letter);
+    // card may resize when the video button appears on short screens: refit text to the new size
+    fitFace(faces.front); fitFace(faces.back);
+  });
+}
+function drawAgain(){
+  if(state.busy || state.view!=='result') return;
+  state.current = drawQuestion(state.type);
+  state.view='flipping';
+  setControls('none');
+  flipTo(questionHTML(state.type, state.current), function(){
+    state.view='question';
+    setControls('answers');
+  });
+}
+
+/* ---------- events ---------- */
+flipper.addEventListener('click', function(){ if(state.view==='back') drawAndFlip(); });
+flipper.addEventListener('keydown', function(e){ if((e.key==='Enter'||e.key===' ') && state.view==='back'){ e.preventDefault(); drawAndFlip(); } });
+answers.addEventListener('click', function(e){
+  var b=e.target.closest('[data-ans]'); if(b) answer(b.getAttribute('data-ans'));
+});
+again.addEventListener('click', drawAgain);
+$('drawHome').addEventListener('click', function(){
+  if(state.busy) return;
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  showPicker();
+});
+document.addEventListener('keydown', function(e){
+  if(state.view!=='question') return;
+  var k=e.key.toUpperCase();
+  if(LETTERS.indexOf(k)>=0) answer(k);
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function(b){
+  b.addEventListener('click', function(){
+    var t=b.getAttribute('data-pick');
+    enterType(t);
+    try{ history.replaceState(null,'','?type='+t+'&test=1'); }catch(e){}
+  });
+});
+$('lnkSwitch').addEventListener('click', function(){
+  if(state.busy) return;
+  try{ history.replaceState(null,'',location.pathname+'?test=1'); }catch(e){}
+  showPicker();
+});
+$('lnkReset').addEventListener('click', function(){
+  ['attack','shield'].forEach(function(t){ storeDel('fangzha_pool_'+t); storeDel('fangzha_last_'+t); });
+  $('lnkReset').textContent='已重置';
+  setTimeout(function(){ $('lnkReset').textContent='重置抽題'; }, 1200);
+});
+var rt;
+window.addEventListener('resize', function(){
+  clearTimeout(rt);
+  rt=setTimeout(function(){ fitFace(faces.front); fitFace(faces.back); }, 120);
+});
+
+/* debug/testing hook */
+window.__quiz = { state:state, questions:QUESTIONS, draw:drawQuestion };
+
+/* ---------- start ---------- */
+if(params.get('test')==='1') testing = true;
+if(urlType==='attack' || urlType==='shield') enterType(urlType); else showPicker();
+})();
+</script>
+</body>
+</html>
